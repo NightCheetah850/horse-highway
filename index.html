@@ -227,7 +227,7 @@ const CAMERA_BACK = 7.5;
 
 // Quality
 const MAX_PIXEL_RATIO = 2;
-const LOW_PIXEL_RATIO = 1.5;
+const LOW_PIXEL_RATIO = 1.25;
 const LOW_FPS = 45;                    // sustained below this: silent quality downgrade
 const SHADOW_MAP_SIZE = 1024;
 
@@ -2625,6 +2625,7 @@ function resize() {
 function setQuality(low) {
   quality.low = low;
   bloomPass.enabled = !low;
+  renderer.shadowMap.enabled = !low;
   ui.qualityBtn.textContent = `Quality: ${low ? 'Low' : 'High'}`;
   resize();
 }
@@ -2634,9 +2635,14 @@ ui.qualityBtn.addEventListener('click', (event) => {
   setQuality(!quality.low);
 });
 function watchFrameRate(seconds) {
-  if (quality.low || quality.manual || state !== 'playing' || run.time < 2 || seconds > 0.5) {
+  if (quality.low || quality.manual || state !== 'playing') {
     quality.time = quality.frames = 0;
     if (state !== 'playing') quality.slowSeconds = 0;
+    return;
+  }
+  if (seconds > 0.5) {
+    setQuality(true);
+    quality.time = quality.frames = quality.slowSeconds = 0;
     return;
   }
   quality.time += seconds;
