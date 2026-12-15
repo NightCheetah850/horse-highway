@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cowboy Highway Rider</title>
+<meta name="theme-color" content="#8fc0ea">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game" aria-label="Cowboy Highway Rider game view"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<div id="hud" class="hud" hidden>
+  <button id="pauseBtn" class="round" type="button" aria-label="Pause">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.6"/><rect x="14" y="5" width="4" height="14" rx="1.6"/></svg>
+  </button>
+  <div class="stat dist"><span>Distance</span><strong><b id="distVal">0</b><small>m</small></strong></div>
+  <div class="stat speed"><span>Speed</span><strong><b id="speedVal">0</b><small>km/h</small></strong></div>
+</div>
+
+<div id="startScreen" class="overlay">
+  <div class="card">
+    <svg class="emblem" viewBox="0 0 128 60" aria-hidden="true">
+      <defs><linearGradient id="sunFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c4"/><stop offset="1" stop-color="#ffba58"/></linearGradient></defs>
+      <path d="M64 8v7M45 16l4.6 5.4M83 16l-4.6 5.4M34 31l7 1.8M94 31l-7 1.8" stroke="#ffe393" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M46 43a18 18 0 0 1 36 0z" fill="url(#sunFill)"/>
+      <path d="M6 45q22-17 46 0zM74 45q25-19 48 0z" fill="#9ed07f"/>
+      <path d="M6 45h116" stroke="#fffbf1" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M57 46 40 59h48L71 46z" fill="#fffbf1" fill-opacity=".24"/>
+      <path d="M64 48v2.5M64 53.5v4.5" stroke="#ffe393" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M15 17q3.5-4 6.5 0q3-4 6.5 0M101 9q3-3.4 5.500 0q2.500-3.4 5.500 0" fill="none" stroke="#fffbf1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1><span class="kicker">Cowboy</span><span class="name">Highway<br>Rider</span></h1>
+    <p class="cta" id="startCta" role="status">Saddling up…</p>
+    <p class="note">Hold the left or right side of the screen to steer. On a computer, use A and D or the arrow keys.</p>
+    <p class="credit">Horse model by mirada (ro.me), from the three.js examples</p>
+  </div>
+</div>
+
+<div id="pauseScreen" class="overlay" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <p class="cta">Tap anywhere to resume</p>
+    <button id="qualityBtn" class="chip" type="button">Quality: High</button>
+    <p class="note" id="backHint" hidden>Press back again to leave the game.</p>
+  </div>
+</div>
+
+<div id="overScreen" class="overlay" hidden>
+  <div class="card">
+    <h2>Game Over</h2>
+    <p class="label">Distance</p>
+    <p class="result"><b id="finalVal">0</b><small>m</small></p>
+    <p class="cta">Tap anywhere to restart</p>
+  </div>
+</div>
+
+<div id="countdown" hidden aria-live="assertive"></div>
+<div id="toast" aria-live="polite"></div>
+
+<script src="js/boot.js"></script>
+</body>
+</html>
