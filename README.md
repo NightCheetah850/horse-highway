@@ -1,6 +1,6 @@
 # Cowboy Highway Rider
 
-Game 3D santai untuk HP dan komputer: berkuda di jalan raya, menyalip kendaraan yang lebih lambat, dan menikmati suasana serta musiknya. Semua suara dibuat langsung di browser (Web Audio), semua tampilan dibuat dengan three.js.
+Game 3D santai untuk HP dan komputer: berkuda di jalan raya saat subuh sekitar pukul 04.00, menyalip kendaraan yang lebih lambat, dan menikmati suasana serta musiknya. Langit masih biru tua dengan bintang dan bulan sabit, cahaya fajar baru muncul di balik bukit, lampu jalan dan lampu kendaraan menyala, kunang-kunang beterbangan. Semua suara dibuat langsung di browser (Web Audio), semua tampilan dibuat dengan three.js.
 
 ## Cara menjalankan
 
@@ -18,14 +18,14 @@ Kontrol: tahan sisi kiri atau kanan layar untuk menggeser kuda. Di komputer paka
 | `css/style.css` | Gaya HUD dan menu |
 | `js/boot.js` | Memuat three.js dari CDN, lalu menjalankan file `js/` di bawah ini secara berurutan |
 | `js/vendor.js` | Add-on three.js yang dipakai (pemuat model, bloom, dan lain-lain) |
-| `js/config.js` | Semua angka penyetelan: kecepatan, lalu lintas, kamera, kualitas, palet warna |
+| `js/config.js` | Semua angka penyetelan: kecepatan, lalu lintas, kamera, kualitas, palet warna (`PALETTE`, di sini suasana subuh diatur) |
 | `js/assets.js` | Tekstur prosedural, alat bantu geometri, pemuat model kuda |
 | `js/world.js` | Renderer, langit, jalan, pepohonan, cahaya, kabut, efek blur kecepatan |
 | `js/effects.js` | Angin, dedaunan, burung, balon, efek tabrakan |
 | `js/player.js` | Koboi dan kuda, animasi lari, kemudi |
 | `js/crash.js` | Fisika tabrakan: kuda jatuh, koboi dan topinya terlempar |
 | `js/traffic.js` | Kendaraan dan pembuatan lalu lintas yang selalu menyisakan jalan lewat |
-| `js/sound.js` | Seluruh audio: musik, burung, derap kuda, mesin kendaraan, tabrakan |
+| `js/sound.js` | Seluruh audio: musik pelan subuh, jangkrik, burung dan ayam jantan dari kejauhan, derap kuda (tapal, kuku, gema), napas, dengusan, ringkik, mesin kendaraan, tabrakan |
 | `js/hud.js` | Pembaca HUD, toast, kilatan layar |
 | `js/state.js` | Mesin status: mulai, main, jeda, hitung mundur, tabrakan, game over |
 | `js/loop.js` | Kamera, kualitas otomatis, loop utama, start-up |
