@@ -20,7 +20,7 @@ renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(PALETTE.haze);
-scene.fog = new THREE.Fog(PALETTE.haze, 70, 430);          // cool pre-dawn mist
+scene.fog = new THREE.Fog(PALETTE.haze, 46, 250);          // cool pre-dawn mist
 const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.3, 1500);
 scene.add(camera);
 

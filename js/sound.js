@@ -615,6 +615,12 @@ function tack(t, strength) {
 }
 /** A recorded-style call from the pre-rendered set, played into `output`. */
 function playCall(name, t, level, output, rate = 1) {
+  if (audio.horseElement && name !== 'rooster') {              // your own recording, played as a plain <audio> clip
+    const clip = audio.horseElement.cloneNode();
+    clip.volume = clamp(level * 3.5, 0, 1);
+    setTimeout(() => clip.play().catch(() => {}), Math.max(0, (t - audio.ctx.currentTime) * 1000));
+    return;
+  }
   const buffer = audio.nodes.calls[name];
   if (!buffer) return;
   const source = audio.ctx.createBufferSource(), gain = gainNode(level, output);
@@ -842,18 +848,33 @@ function updateAudio(dt) {
   updateEngines();
 }
 
-/** Optional recordings: if the files exist they are used, otherwise the built-in sounds stay. Needs the page to be served over http. */
+/** Optional recordings: if the files exist they are used, otherwise the built-in sounds stay.
+    Over http they are decoded into Web Audio; opened straight from disk (file://) the browser refuses that,
+    so plain <audio> elements are used instead. */
 function loadOptionalFiles() {
-  if (!USE_FILES || location.protocol === 'file:') return;
-  const load = (url) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => audio.ctx.decodeAudioData(b));
-  load(MUSIC_FILE).then((buffer) => {
+  if (!USE_FILES) return;
+  const decode = (url) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => audio.ctx.decodeAudioData(b));
+  decode(MUSIC_FILE).then((buffer) => {
     const source = audio.ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
     source.connect(audio.nodes.music);
+    audio.nodes.music.gain.value = 1;
     source.start();
-  }).catch(() => {});
-  load(HORSE_FILE).then((buffer) => {
+  }).catch((e) => { console.warn('music.mp3 via Web Audio failed, using <audio>:', e); musicElement(); });
+  decode(HORSE_FILE).then((buffer) => {
     audio.nodes.calls.nicker = audio.nodes.calls.whinny = audio.nodes.calls.scream = buffer;
-  }).catch(() => {});
+  }).catch((e) => { console.warn('horse.mp3 via Web Audio failed, using <audio>:', e); audio.horseElement = new Audio(HORSE_FILE); });
+}
+/** The soundtrack as a looping <audio> element that follows pause, mute and tab changes. */
+function musicElement() {
+  const el = new Audio(MUSIC_FILE);
+  el.loop = true;
+  el.volume = 0.5;
+  audio.musicElement = el;
+  setInterval(() => {
+    const on = audio.ctx && audio.ctx.state === 'running' && !audio.muted && !document.hidden;
+    if (on && el.paused) el.play().catch(() => {});
+    else if (!on && !el.paused) el.pause();
+  }, 400);
 }

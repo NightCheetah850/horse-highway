@@ -227,7 +227,7 @@ vehicleMaterial.onBeforeCompile = (shader) => {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurface.z;');
 };
 
-const POOL = 56;
+const POOL = 90;
 const vehicleMeshes = VEHICLE_TYPES.map((type) => {
   const mesh = new THREE.InstancedMesh(merge(type.build()), vehicleMaterial, POOL);
   for (let i = 0; i < POOL; i++) mesh.setColorAt(i, PAINTS[0]);
@@ -319,6 +319,7 @@ function pickType(lane) {
 /* ---------- fairness: a search in "time until you reach it" space ----------
    Every same-direction vehicle drives at a fixed share of the rider's speed, so where it will be is a
    function of distance ridden alone. A road that is passable when a vehicle spawns stays passable. */
+const OPENING_RANGE = 240;                 // m: how far out oncoming traffic is kept (just inside the mist)
 const STEP = 0.1, MAX_STEPS = 420;
 const CHANGE_STEPS = Math.round(LANE_CHANGE_TIME / STEP), HALF_STEPS = CHANGE_STEPS >> 1;
 const blocked = Array.from({ length: LANES }, () => new Uint8Array(MAX_STEPS + 1));
@@ -428,13 +429,13 @@ function populateTraffic() {
   for (let d = FIRST_VEHICLE_AT; d < SPAWN_AHEAD;) d += spawnNext(d) ? spacing * rand(0.7, 1.3) : 3;
   for (let lane = 0; lane < LANES; lane++) {
     let z = 8 - rand(0, 40), last = z;
-    while (z > -240) {
+    while (z > -OPENING_RANGE) {
       const type = pickType(lane);
       activate(1, type, lane, z, ONCOMING_SPEED[lane]);
       last = z;
       z -= VEHICLE_TYPES[type].length + rand(ONCOMING_GAP_MIN, ONCOMING_GAP_MAX);
     }
-    traffic.oncomingGap[lane] = Math.max(1, rand(ONCOMING_GAP_MIN, ONCOMING_GAP_MAX) + 6 - (last + 260));
+    traffic.oncomingGap[lane] = Math.max(1, rand(ONCOMING_GAP_MIN, ONCOMING_GAP_MAX) + 6 - (last + OPENING_RANGE + 20));
   }
   traffic.timer = 1 / TRAFFIC_SPAWN_RATE;
 }
@@ -459,7 +460,7 @@ function updateTraffic(dt) {
       const before = v.z;
       if (rolling) v.z += drift;
       if (state === 'playing' && before < 0 && v.z >= 0) passBy(v);
-      if (v.z > 24 || v.z < -320) v.active = false;
+      if (v.z > 24 || v.z < -(SPAWN_AHEAD + 80)) v.active = false;
     } else {
       v.z += (speed + v.speed) * dt;
       if (v.z > 24) v.active = false;
@@ -473,7 +474,7 @@ function updateTraffic(dt) {
     traffic.oncomingGap[lane] -= (speed + ONCOMING_SPEED[lane]) * dt;
     if (traffic.oncomingGap[lane] > 0) continue;
     const type = pickType(lane);
-    activate(1, type, lane, -260, ONCOMING_SPEED[lane]);
+    activate(1, type, lane, -OPENING_RANGE - 20, ONCOMING_SPEED[lane]);
     traffic.oncomingGap[lane] = VEHICLE_TYPES[type].length + rand(ONCOMING_GAP_MIN, ONCOMING_GAP_MAX);
   }
 }

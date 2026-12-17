@@ -27,10 +27,10 @@ const INNER_SHOULDER = 0.55;           // between the median and the first lane
 const OUTER_SHOULDER = 1.2;
 
 // Traffic
-const TRAFFIC_SPAWN_RATE = 0.62;       // same-direction vehicles you meet per second at BASE_SPEED
-const TRAFFIC_SPAWN_RATE_MAX = 0.96;   // ...and near MAX_SPEED
+const TRAFFIC_SPAWN_RATE = 1.86;       // same-direction vehicles you meet per second at BASE_SPEED
+const TRAFFIC_SPAWN_RATE_MAX = 2.88;   // ...and near MAX_SPEED
 const TRAFFIC_SPEED_RATIO = [0.56, 0.48, 0.40]; // of your speed: inner, middle, outer lane
-const SPAWN_AHEAD = 520;               // m, hidden by the pre-dawn mist
+const SPAWN_AHEAD = 262;               // m, hidden by the pre-dawn mist
 const FIRST_VEHICLE_AT = 110;          // m ahead when a run starts
 const LANE_CHANGE_TIME = 0.65;         // s the fairness check allows for one lane change
 const ONCOMING_SPEED = [25, 21, 17];   // m/s: inner, middle, outer lane
