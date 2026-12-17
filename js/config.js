@@ -7,9 +7,8 @@ window.__chrStarted = true;
 
 // Speed curve:  v(t) = MAX_SPEED - (MAX_SPEED - BASE_SPEED) * e^(-SPEED_RAMP * t)
 // With these values: 120 km/h the moment a run starts, ~147 after one minute, ~163 after two.
-const BASE_SPEED = 360 / 3.6;          // m/s: THE STARTING SPEED (km/h / 3.6). Change the 360 to change it
-const START_SPEED_KMH = 360;           // (for reference only)
-const MAX_SPEED = 540 / 3.6;           // m/s the top speed (km/h / 3.6)
+const BASE_SPEED = 120 / 3.6;          // m/s: a run starts here straight away
+const MAX_SPEED = 180 / 3.6;           // m/s the curve approaches
 const SPEED_RAMP = 0.01;               // 1/s, higher reaches top speed sooner
 const MENU_SPEED = 22;                 // m/s behind the start screen
 
