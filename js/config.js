@@ -30,7 +30,7 @@ const OUTER_SHOULDER = 1.2;
 const TRAFFIC_SPAWN_RATE = 0.62;       // same-direction vehicles you meet per second at BASE_SPEED
 const TRAFFIC_SPAWN_RATE_MAX = 0.96;   // ...and near MAX_SPEED
 const TRAFFIC_SPEED_RATIO = [0.56, 0.48, 0.40]; // of your speed: inner, middle, outer lane
-const SPAWN_AHEAD = 520;               // m, hidden by the pre-dawn mist
+const SPAWN_AHEAD = 262;               // m, hidden by the pre-dawn mist
 const FIRST_VEHICLE_AT = 110;          // m ahead when a run starts
 const LANE_CHANGE_TIME = 0.65;         // s the fairness check allows for one lane change
 const ONCOMING_SPEED = [25, 21, 17];   // m/s: inner, middle, outer lane
@@ -64,7 +64,7 @@ const CAMERA_HEIGHT = 4.05;
 const CAMERA_BACK = 7.3;
 
 // Quality
-const MAX_PIXEL_RATIO = 2;
+const MAX_PIXEL_RATIO = 3;
 const LOW_PIXEL_RATIO = 1.5;
 const LOW_FPS = 45;                    // sustained below this: silent quality downgrade
 const SHADOW_MAP_SIZE = 1024;
