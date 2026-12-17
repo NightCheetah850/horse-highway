@@ -8,7 +8,7 @@
    ===================================================================== */
 const VOICES = 8;                       // spatial engine voices for the nearest vehicles
 const HEARING_RANGE = 150;              // m
-const MUSIC_ON = false;                 // the procedural music is switched off; see MUSIC_FILE below
+const MUSIC_ON = true;                 // the procedural music is switched off; see MUSIC_FILE below
 const USE_FILES = true;                // set to true after adding the two files below (needs the page served over http)
 const MUSIC_FILE = 'assets/audio/music.mp3';        // optional: put your own track here and it loops as the soundtrack
 const HORSE_FILE = 'assets/audio/horse.mp3';        // optional: your own horse voice, played now and then and on a crash
