@@ -7,8 +7,9 @@ window.__chrStarted = true;
 
 // Speed curve:  v(t) = MAX_SPEED - (MAX_SPEED - BASE_SPEED) * e^(-SPEED_RAMP * t)
 // With these values: 120 km/h the moment a run starts, ~147 after one minute, ~163 after two.
-const BASE_SPEED = 120 / 3.6;          // m/s: a run starts here straight away
-const MAX_SPEED = 180 / 3.6;           // m/s the curve approaches
+const BASE_SPEED = 360 / 3.6;          // m/s: THE STARTING SPEED (km/h / 3.6). Change the 360 to change it
+const START_SPEED_KMH = 360;           // (for reference only)
+const MAX_SPEED = 540 / 3.6;           // m/s the top speed (km/h / 3.6)
 const SPEED_RAMP = 0.01;               // 1/s, higher reaches top speed sooner
 const MENU_SPEED = 22;                 // m/s behind the start screen
 
@@ -29,7 +30,7 @@ const OUTER_SHOULDER = 1.2;
 const TRAFFIC_SPAWN_RATE = 0.62;       // same-direction vehicles you meet per second at BASE_SPEED
 const TRAFFIC_SPAWN_RATE_MAX = 0.96;   // ...and near MAX_SPEED
 const TRAFFIC_SPEED_RATIO = [0.56, 0.48, 0.40]; // of your speed: inner, middle, outer lane
-const SPAWN_AHEAD = 262;               // m, hidden by the pre-dawn mist
+const SPAWN_AHEAD = 520;               // m, hidden by the pre-dawn mist
 const FIRST_VEHICLE_AT = 110;          // m ahead when a run starts
 const LANE_CHANGE_TIME = 0.65;         // s the fairness check allows for one lane change
 const ONCOMING_SPEED = [25, 21, 17];   // m/s: inner, middle, outer lane

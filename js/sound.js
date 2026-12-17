@@ -8,6 +8,10 @@
    ===================================================================== */
 const VOICES = 8;                       // spatial engine voices for the nearest vehicles
 const HEARING_RANGE = 150;              // m
+const MUSIC_ON = false;                 // the procedural music is switched off; see MUSIC_FILE below
+const USE_FILES = false;                // set to true after adding the two files below (needs the page served over http)
+const MUSIC_FILE = 'assets/audio/music.mp3';        // optional: put your own track here and it loops as the soundtrack
+const HORSE_FILE = 'assets/audio/horse.mp3';        // optional: your own horse voice, played now and then and on a crash
 const BEAT = 0.9;                       // s: about 67 beats a minute
 const BAR = BEAT * 8;                   // each chord lasts eight beats
 
@@ -21,13 +25,13 @@ const CHORDS = [
 const PICKING = [0, 2, 3, 4, 5, 4, 3, 2, 1, 2, 3, 4, 6, 4, 3, 2];    // two bars of eighth notes
 // The four hooves, in the order they land: the hind ones are heavier and duller, the fore ones sharper.
 const HOOVES = [
-  { knock: 236, weight: 1.0, level: 0.8 },
-  { knock: 268, weight: 0.9, level: 0.9 },
-  { knock: 342, weight: 0.65, level: 1.0 },
-  { knock: 385, weight: 0.55, level: 0.9 },
+  { knock: 520, weight: 0.5, level: 0.85 },
+  { knock: 580, weight: 0.45, level: 0.95 },
+  { knock: 690, weight: 0.3, level: 1.0 },
+  { knock: 760, weight: 0.25, level: 0.95 },
 ];
-const HOOF_VARIANTS = 6;                // each hoof has several knocks, so no two strides sound alike
-const HOOF_RMS = 0.20;                  // the loudness every knock is brought to
+const HOOF_VARIANTS = 4;                // each hoof has a few different knocks, so no two strides sound alike
+const HOOF_RMS = 0.16;                  // the loudness every knock is brought to
 const TAU = Math.PI * 2;
 const BELL_PARTIALS = [[1, 1, 1.4], [2, 0.3, 0.9], [2.76, 0.13, 0.6], [5.4, 0.04, 0.3]]; // ratio, level, decay
 
@@ -110,114 +114,45 @@ function impulseBuffer(seconds) {
   }
   return buffer;
 }
-
 /**
  * One hoof on tarmac, layered the way a real strike is: the crack of the shoe, a little gravel, the
  * ring of the metal, the hollow knock of the hoof wall, a second touch as the shoe rocks, and the
  * ground underneath. Every knock gets its own random grit, and is brought to the same loudness.
- *
- * Rewritten to be more physically realistic:
- *   - transient is a short high-passed click (was low-passed noise, too soft)
- *   - hoof-wall knock has a pitch drop (the cavity is compressed as the hoof loads)
- *   - metal ring level is cut roughly in half (was dominating the mix)
- *   - road resonance is now an explicit filtered-noise layer
- *   - body thump is a separate low sine that only hind hooves (weight > 0.7) really produce
- *   - harmonics of the knock decay faster than the fundamental (modal damping)
+ * Like the other builders it is a generator: it pauses now and then so the page never stalls while it renders.
  */
 function* hoofBuffer(spec) {
-  const rate = audio.ctx.sampleRate, length = Math.floor(rate * 0.32);
+  const rate = audio.ctx.sampleRate, length = Math.floor(rate * 0.3);
   const buffer = audio.ctx.createBuffer(1, length, rate), data = buffer.getChannelData(0);
   const keep = (tau) => Math.exp(-1 / (rate * tau));
-  const knock = spec.knock * rand(0.92, 1.08);
-
-  // Metallic shoe ring — 4 high modes, kept subtle so the knock and the thump carry the sound
-  const ringHz = [1900, 2900, 4200, 5900].map((f) => f * rand(0.92, 1.08));
-  const ringLevel = [0.14, 0.10, 0.07, 0.035];
-  const ringKeep = [0.011, 0.008, 0.006, 0.004].map((tau) => keep(tau * rand(0.8, 1.2)));
+  const knock = spec.knock * rand(0.94, 1.07);
+  const ringHz = [2150, 3350, 4900, 6900].map((f) => f * rand(0.93, 1.07));
+  const ringLevel = [0.55, 0.4, 0.24, 0.12];
+  const ringKeep = [0.018, 0.014, 0.01, 0.007].map((tau) => keep(tau * rand(0.8, 1.25)));
   const ring = [1, 1, 1, 1];
-
-  // Transient crack: very short, high-passed noise
-  const kTransient = keep(0.0014);
-  let transient = 1;
-
-  // Grit particles (crushed asphalt grains under the shoe)
-  const gritCount = 6 + ((Math.random() * 5) | 0);
-  const grits = Array.from({ length: gritCount }, () => ({
-    at: rand(0.0005, 0.014),
-    level: rand(0.12, 0.45),
-    hz: rand(1400, 5200),
-    tau: rand(0.0008, 0.0025),
-  }));
-  let gritEnv = 1;
-
-  // Road resonance (band-passed noise, quick decay)
-  const kRoad = keep(0.018);
-  let road = 1;
-
-  // Hoof-wall knock envelope (pitch drop applied inside the loop)
-  const kKnock = keep(0.028);
-  let knockEnv = 1;
-
-  // Body thump envelope (low sine carrying the horse's weight)
-  const kThump = keep(0.042);
-  let thumpEnv = 1;
-
-  const flam = rand(0.007, 0.014);
-
+  const stones = Array.from({ length: 4 + ((Math.random() * 4) | 0) }, () => ({ at: rand(0.0006, 0.016), level: rand(0.1, 0.45), hz: rand(1800, 6200) }));
+  const flam = rand(0.008, 0.016);
+  const kStrike = keep(0.0035), kGrit = keep(0.008), kKnock = keep(0.011), kKnock2 = keep(0.007), kKnock3 = keep(0.005), kGround = keep(0.022), kFlam = keep(0.006);
+  let strike = 1, grit = 1, wall = 1, wall2 = 1, wall3 = 1, ground = 1, rock = 1;
   let low = 0, band1 = 0, band2 = 0, sum = 0;
   for (let i = 0; i < length; i++) {
     const t = i / rate, white = Math.random() * 2 - 1;
-    low += (white - low) * 0.25;
-    band1 += (white - band1) * 0.32;
-    band2 += (band1 - band2) * 0.07;
-
-    // 1. Transient: the crack of the shoe
-    let v = (white - low) * 1.1 * transient;
-    transient *= kTransient;
-
-    // 2. Grit: crushed asphalt, with a handful of individual stones
-    v += (band1 - band2) * 0.8 * gritEnv;
-    gritEnv *= keep(0.007);
-    for (const g of grits) {
-      if (t >= g.at && t < g.at + 0.012) {
-        v += Math.sin(TAU * g.hz * (t - g.at)) * g.level * Math.exp(-(t - g.at) / g.tau);
-      }
-    }
-
-    // 3. Road resonance: the ground vibrating under the hoof
-    v += (band2 - low) * 0.6 * road;
-    road *= kRoad;
-
-    // 4. Hoof-wall knock: pitch drops as the cavity loads, harmonics damp faster than fundamental
-    const kf = knock * (1 + 0.14 * Math.exp(-t / 0.011));
-    v += Math.sin(TAU * kf * t) * 0.85 * knockEnv;
-    v += Math.sin(TAU * kf * 2.23 * t) * 0.28 * knockEnv * knockEnv;
-    v += Math.sin(TAU * kf * 3.71 * t) * 0.12 * knockEnv * knockEnv * knockEnv;
-    knockEnv *= kKnock;
-
-    // 5. Body thump: low sine carrying weight, only prominent on heavy (hind) hooves
-    const thumpHz = 58 + 50 * Math.exp(-t / 0.028);
-    v += Math.sin(TAU * thumpHz * t) * 0.85 * spec.weight * thumpEnv;
-    thumpEnv *= kThump;
-
-    // 6. Metal ring (subtle)
-    for (let k = 0; k < 4; k++) {
-      v += Math.sin(TAU * ringHz[k] * t) * ringLevel[k] * ring[k];
-      ring[k] *= ringKeep[k];
-    }
-
-    // 7. Flam: the shoe rocking on its toe for an instant
-    if (t >= flam) {
-      const dt = t - flam;
-      v += ((white - low) * 0.22 + Math.sin(TAU * knock * 1.55 * dt) * 0.18) * Math.exp(-dt / 0.003) * Math.exp(-dt / 0.005);
-    }
-
-    data[i] = v * Math.min(1, i / (rate * 0.0003));
+    low += (white - low) * 0.22;
+    band1 += (white - band1) * 0.3;
+    band2 += (band1 - band2) * 0.08;
+    let v = (white - low) * 1.6 * strike + (band1 - band2) * 1.6 * grit;                        // the strike, the tarmac
+    for (let k = 0; k < 4; k++) { v += Math.sin(TAU * ringHz[k] * t) * ringLevel[k] * ring[k]; ring[k] *= ringKeep[k]; }
+    v += Math.sin(TAU * knock * (1 + 0.16 * Math.exp(-t / 0.012)) * t) * 0.95 * wall;           // the hoof wall
+    v += Math.sin(TAU * knock * 2.23 * t) * 0.34 * wall2 + Math.sin(TAU * knock * 3.71 * t) * 0.15 * wall3;
+    v += Math.sin(TAU * (92 + 38 * Math.exp(-t / 0.03)) * t) * 0.8 * spec.weight * ground;      // the ground underneath
+    for (const s of stones) if (t >= s.at && t < s.at + 0.012) v += Math.sin(TAU * s.hz * (t - s.at)) * s.level * Math.exp(-(t - s.at) / 0.0016);
+    if (t >= flam) { v += ((white - low) * 0.35 + Math.sin(TAU * knock * 1.6 * (t - flam)) * 0.25) * rock; rock *= kFlam; }
+    strike *= kStrike; grit *= kGrit; wall *= kKnock; wall2 *= kKnock2; wall3 *= kKnock3; ground *= kGround;
+    data[i] = v * Math.min(1, i / (rate * 0.0004));
     sum += data[i] * data[i];
     if (i % 3072 === 3071) yield;
   }
   const scale = HOOF_RMS / (Math.sqrt(sum / length) || 1);
-  for (let i = 0; i < length; i++) data[i] = Math.tanh(data[i] * scale);   // peaks rounded, never clipped
+  for (let i = 0; i < length; i++) data[i] = Math.tanh(data[i] * scale);                          // peaks are rounded off, never clipped
   return buffer;
 }
 
@@ -425,7 +360,7 @@ function initAudio(context) {
   const padFilter = filterNode('lowpass', 2100, 0.3, music);
   const padLfo = oscillator('sine', 0.05, gainNode(500, padFilter.frequency));
   padLfo.start();
-  const birds = gainNode(0.24, world, gainNode(0.5, worldWet));  // wildlife bus: new dawn birds + rooster
+  const birds = gainNode(0.24, world, gainNode(0.5, worldWet));
 
   const pink = noiseBuffer(5, 'pink');
   const wind = gainNode(0.06, world);
@@ -472,6 +407,7 @@ function initAudio(context) {
   audio.song = makeSong();
   audio.nextSnort = ctx.currentTime + rand(6, 14);
   buildCalls();
+  loadOptionalFiles();
   setInterval(scheduleMusic, 250);
 }
 
@@ -565,7 +501,7 @@ function playBar(index, t) {
   }
 }
 
-/* ---------- new dawn chorus: softer, sparser, more atmospheric ---------- */
+/* ---------- early birds, a rooster far off ---------- */
 function chirp(t, length, f0, f1, level, output, attack = 0.008) {
   const env = gainNode(0, output);
   env.gain.setValueAtTime(0, t);
@@ -579,84 +515,50 @@ function chirp(t, length, f0, f1, level, output, attack = 0.008) {
   osc.stop(t + length + 0.03);
   return osc;
 }
-/**
- * Replaces the old birdCall(). Four call families, each with a distance cue (low-pass cut-off),
- * a soft near/far level, and a narrowed pan for distant birds. Calls are deliberately different
- * from the previous version: softer coos, melodic warbles, sharp chirps, descending trills.
- */
-function dawnBird(t) {
+/** A few kinds of call, each from its own direction and distance. */
+function birdCall(t) {
+  const near = rand(0.25, 0.8), out = panner(rand(-0.9, 0.9), audio.nodes.birds);
   const kind = Math.random();
-  const distance = rand(0.25, 1.0);
-  const pan = rand(-0.9, 0.9) * (0.5 + 0.5 * (1 - distance));
-  const level = rand(0.18, 0.42) * (1 - distance * 0.55);
-  const out = panner(pan, audio.nodes.birds);
-  const cutoff = 1800 + (1 - distance) * 5500;
-  const far = filterNode('lowpass', cutoff, 0.5, out);
-
   let last;
-  if (kind < 0.30) {
-    // soft two-note coo (bulbul / dove-like, low and gentle)
-    const f = rand(480, 680);
-    chirp(t, 0.28, f, f * 1.12, level * 0.7, far, 0.08);
-    last = chirp(t + 0.42, 0.5, f * 1.18, f * 1.02, level * 0.85, far, 0.10);
-  } else if (kind < 0.60) {
-    // melodic warble: a few notes with pitch bends
-    const count = 4 + ((Math.random() * 3) | 0);
-    const base = rand(1500, 2600);
-    let at = t;
+  if (kind < 0.12) {                                            // a sparrow chattering
+    const count = 2 + ((Math.random() * 4) | 0), high = rand(3900, 5200);
     for (let i = 0; i < count; i++) {
-      const f0 = base * rand(0.85, 1.25);
-      const f1 = f0 * rand(0.75, 1.3);
-      const len = rand(0.08, 0.18);
-      last = chirp(at, len, f0, f1, level * rand(0.5, 0.85), far, 0.015);
-      at += len + rand(0.02, 0.08);
+      const up = Math.random() < 0.3;
+      last = chirp(t + i * rand(0.095, 0.13), 0.07, up ? high * 0.66 : high, up ? high : high * 0.62, near * 0.7, out);
     }
-  } else if (kind < 0.82) {
-    // one to three sharp chirps
-    const count = 1 + ((Math.random() * 3) | 0);
-    const high = rand(4200, 5600);
+  } else if (kind < 0.27) {                                    // a warbler's trill
+    const count = 8 + ((Math.random() * 7) | 0), base = rand(3300, 4300);
     for (let i = 0; i < count; i++) {
-      const up = Math.random() < 0.5;
-      last = chirp(t + i * rand(0.09, 0.16), 0.055,
-        up ? high * 0.68 : high, up ? high : high * 0.63,
-        level * 0.7, far, 0.004);
+      const f = base * (i % 2 ? 1.14 : 1) * (1 - i * 0.006);
+      last = chirp(t + i * 0.056, 0.05, f, f * 0.93, near * 0.45 * Math.sin((Math.PI * (i + 1)) / (count + 1)) + 0.05, out);
     }
-  } else {
-    // descending trill
-    const count = 6 + ((Math.random() * 5) | 0);
-    const base = rand(2400, 3400);
-    for (let i = 0; i < count; i++) {
-      const f = base * (1 - i * 0.045);
-      const env = Math.sin((Math.PI * (i + 1)) / (count + 1));
-      last = chirp(t + i * 0.065, 0.05, f, f * 0.92, level * 0.55 * env, far, 0.008);
-    }
+  } else if (kind < 0.62) {                                    // two clear notes: "fee-bee"
+    const f = rand(3500, 3950);
+    chirp(t, 0.34, f, f * 0.985, near * 0.55, out, 0.05);
+    last = chirp(t + 0.42, 0.46, f * 0.83, f * 0.815, near * 0.5, out, 0.05);
+  } else {                                                      // a dove, far off
+    const f = rand(480, 540);
+    chirp(t, 0.26, f, f * 1.05, near * 0.55, out, 0.07);
+    chirp(t + 0.34, 0.5, f * 1.12, f * 1.03, near * 0.75, out, 0.1);
+    last = chirp(t + 0.95, 0.4, f * 1.02, f * 0.97, near * 0.5, out, 0.09);
   }
-
-  if (last) {
+  if (out !== audio.nodes.birds) {
     const done = last.onended;
-    last.onended = () => {
-      if (done) done();
-      setTimeout(() => {
-        far.disconnect();
-        if (out !== audio.nodes.birds) out.disconnect();
-      }, 500);
-    };
+    last.onended = () => { done(); setTimeout(() => out.disconnect(), 200); };
   }
 }
 function scheduleMusic() {
   if (!audible()) return;
   const now = audio.ctx.currentTime;
   if (audio.nextChord < now) audio.nextChord = now + 0.05;
-  while (audio.nextChord < now + 1) {
+  while (MUSIC_ON && audio.nextChord < now + 1) {
     playBar(audio.chordIndex++, audio.nextChord);
     audio.nextChord += BAR;
   }
-  // dawn chorus: sparser than before, with occasional small clusters
-  if (audio.nextBird < now) audio.nextBird = now + rand(2.5, 6);
+  if (audio.nextBird < now) audio.nextBird = now + rand(2, 5);
   while (audio.nextBird < now + 1) {
-    dawnBird(audio.nextBird);
-    if (Math.random() < 0.2) dawnBird(audio.nextBird + rand(0.4, 1.2));
-    audio.nextBird += rand(4, 11);
+    birdCall(audio.nextBird);
+    audio.nextBird += rand(3.5, 8.5);
   }
   if (audio.nextRooster < now) audio.nextRooster = now + rand(10, 25);
   if (audio.nextRooster < now + 1) {
@@ -938,4 +840,20 @@ function updateAudio(dt) {
   audio.nodes.wind.gain.setTargetAtTime((0.055 + 0.06 * pace) * (0.45 + 0.55 * moving), t, 0.4);
   audio.nodes.air.gain.setTargetAtTime(0.055 * smooth(MENU_SPEED - 8, BASE_SPEED + 10, speed), t, 0.3);
   updateEngines();
+}
+
+/** Optional recordings: if the files exist they are used, otherwise the built-in sounds stay. Needs the page to be served over http. */
+function loadOptionalFiles() {
+  if (!USE_FILES || location.protocol === 'file:') return;
+  const load = (url) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => audio.ctx.decodeAudioData(b));
+  load(MUSIC_FILE).then((buffer) => {
+    const source = audio.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(audio.nodes.music);
+    source.start();
+  }).catch(() => {});
+  load(HORSE_FILE).then((buffer) => {
+    audio.nodes.calls.nicker = audio.nodes.calls.whinny = audio.nodes.calls.scream = buffer;
+  }).catch(() => {});
 }
